@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Parking System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            width: 80%;
+            margin: 0 auto;
+            text-align: center;
+        }
+        .header {
+            background: linear-gradient(to right, #0066ff, #00ccff);
+            padding: 1rem;
+            color: white;
+            text-align: center;
+        }
+        .search-bar {
+            margin: 20px;
+        }
+        .parking-list {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+        .parking-slot {
+            background: #fff;
+            padding: 1rem;
+            margin: 1rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            width: 60%;
+            text-align: left;
+        }
+        .parking-slot button {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 10px;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        .map {
+            margin-top: 20px;
+        }
+        #notification {
+            display: none;
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: #28a745;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Smart Parking System</h1>
+    </div>
+
+    <div class="container">
+        <h2>Find Parking</h2>
+        <input type="text" id="location" class="search-bar" placeholder="Enter Location" />
+        <input type="datetime-local" id="bookingTime" class="search-bar" />
+        <button class="search-bar" onclick="updateParkingSlots()">Search</button>
+    </div>
+
+    <div class="container parking-list" id="parkingList"></div>
+
+    <div id="notification"></div>
+
+    <div class="container map">
+        <a id="mapLink" href="#" target="_blank">View Location on Google Maps</a>
+    </div>
+
+    <script>
+        function updateParkingSlots() {
+            let location = document.getElementById("location").value;
+            let parkingList = document.getElementById("parkingList");
+            let mapLink = document.getElementById("mapLink");
+            
+            if (location.trim() !== "") {
+                parkingList.innerHTML = "";
+                for (let i = 1; i <= 10; i++) {
+                    let slot = document.createElement("div");
+                    slot.classList.add("parking-slot");
+                    slot.innerHTML = `
+                        <h3>Parking Spot ${i}</h3>
+                        <p><strong>Address:</strong> ${location}</p>
+                        <p class="booking-details"></p>
+                        <p class="countdown"></p>
+                        <button onclick="confirmBooking(this, 'Parking Spot ${i}')">Book</button>
+                    `;
+                    parkingList.appendChild(slot);
+                }
+                parkingList.style.display = "flex";
+                mapLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
+                mapLink.style.display = "block";
+            } else {
+                parkingList.style.display = "none";
+                mapLink.style.display = "none";
+            }
+        }
+
+        function confirmBooking(button, spotName) {
+            let name = prompt("Enter your name:");
+            let vehicleType = prompt("Enter vehicle type:");
+            let vehicleNumber = prompt("Enter vehicle number:");
+            let bookingTime = new Date();
+            let slot = button.parentElement;
+            
+            if (name && vehicleType && vehicleNumber) {
+                let details = `Booked by: ${name} | Vehicle: ${vehicleType} (${vehicleNumber}) | Time: ${bookingTime.toLocaleTimeString()}`;
+                slot.querySelector(".booking-details").innerText = details;
+                
+                button.innerText = "Cancel";
+                button.style.background = "#dc3545";
+                button.setAttribute("onclick", `cancelBooking(this, '${spotName}')`);
+                
+                let countdown = slot.querySelector(".countdown");
+                let cancelTime = new Date(bookingTime.getTime() + 2 * 60 * 60 * 1000);
+                startCountdown(countdown, cancelTime, button, slot);
+                
+                showNotification(`${spotName} booked successfully!`);
+            }
+        }
+
+        function startCountdown(element, endTime, button, slot) {
+            function updateCountdown() {
+                let now = new Date();
+                let remaining = Math.max(0, endTime - now);
+                let hours = Math.floor(remaining / (1000 * 60 * 60));
+                let minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+                let seconds = Math.floor((remaining % (1000 * 60)) / 1000);
+                
+                element.innerText = `Cancel within: ${hours}h ${minutes}m ${seconds}s`;
+                
+                if (remaining <= 0) {
+                    clearInterval(timer);
+                    cancelBooking(button, slot.querySelector("h3").innerText, true);
+                }
+            }
+            let timer = setInterval(updateCountdown, 1000);
+            updateCountdown();
+        }
+
+        function cancelBooking(button, spotName, autoExpire = false) {
+            let slot = button.parentElement;
+            slot.querySelector(".booking-details").innerText = "";
+            slot.querySelector(".countdown").innerText = "";
+            
+            button.innerText = "Book";
+            button.style.background = "#28a745";
+            button.setAttribute("onclick", `confirmBooking(this, '${spotName}')`);
+            
+            if (!autoExpire) {
+                showNotification(`${spotName} booking canceled.`);
+            }
+        }
+
+        function showNotification(message) {
+            let notification = document.getElementById("notification");
+            notification.innerText = message;
+            notification.style.display = "block";
+            setTimeout(() => {
+                notification.style.display = "none";
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
